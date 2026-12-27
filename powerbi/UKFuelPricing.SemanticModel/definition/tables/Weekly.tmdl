@@ -1,0 +1,136 @@
+table Weekly
+	lineageTag: e343df1f-4fc8-5938-a836-6861df80852c
+
+	measure 'Latest Week' = CALCULATE(MAX(Weekly[Date]), ALL(Weekly))
+		formatString: dd mmm yyyy
+		lineageTag: 94451555-7c63-551c-9325-88de47683a59
+
+	measure 'Latest Petrol' = VAR d = [Latest Week] RETURN CALCULATE(AVERAGE(Weekly[Petrol pump]), ALL(Weekly), Weekly[Date] = d)
+		formatString: 0.0
+		lineageTag: 85ef6250-66d2-56b3-be2f-2ab7e74dccc3
+
+	measure 'Latest Diesel' = VAR d = [Latest Week] RETURN CALCULATE(AVERAGE(Weekly[Diesel pump]), ALL(Weekly), Weekly[Date] = d)
+		formatString: 0.0
+		lineageTag: 691308a2-4797-5551-8421-d7af506f3d2b
+
+	measure 'Latest Tax Share' = VAR d = [Latest Week] RETURN CALCULATE(DIVIDE(SUM(Weekly[Petrol duty]) + SUM(Weekly[Petrol VAT]), SUM(Weekly[Petrol pump])), ALL(Weekly), Weekly[Date] = d)
+		formatString: 0%
+		lineageTag: 63a0ea60-2009-5eef-97d1-4dbb31815d44
+
+	measure 'Latest Petrol Spread' = VAR d = [Latest Week] RETURN CALCULATE(AVERAGE(Weekly[Petrol spread]), ALL(Weekly), Weekly[Date] = d)
+		formatString: 0.0
+		lineageTag: f770a05a-84ba-535f-b311-8441064e21bd
+
+	measure 'Pump Price' = AVERAGE(Weekly[Petrol pump])
+		formatString: 0.0
+		lineageTag: 482a823c-8561-5ea2-b121-88f364136f4f
+
+	measure 'Pre-tax Price' = AVERAGE(Weekly[Petrol pre-tax])
+		formatString: 0.0
+		lineageTag: fec3a134-8915-5c28-a680-487576795393
+
+	measure 'Crude Oil' = AVERAGE(Weekly[Crude cost])
+		formatString: 0.0
+		lineageTag: 58c6fe44-2223-57d8-8079-9a06f56c2f9e
+
+	measure Spread = AVERAGE(Weekly[Petrol spread])
+		formatString: 0.0
+		lineageTag: 97327fb3-a102-5df1-a344-42d65a2564df
+
+	measure 'Avg Diesel Spread' = AVERAGE(Weekly[Diesel spread])
+		formatString: 0.0
+		lineageTag: fee9918f-75b8-5949-ac64-86c7e18b0968
+
+	measure 'Fuel Duty' = AVERAGE(Weekly[Petrol duty])
+		formatString: 0.0
+		lineageTag: 193aceab-bd93-5643-8ebd-b8bce7463cd3
+
+	measure VAT = AVERAGE(Weekly[Petrol VAT])
+		formatString: 0.0
+		lineageTag: 77355bae-ca4b-5755-9c9e-ba1aeeea0a73
+
+	column Date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 8e486abd-7267-55c6-992b-cfa57e729ecd
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Year
+		dataType: int64
+		lineageTag: 0a1291c6-7138-5629-9869-9361a8567686
+		summarizeBy: none
+		sourceColumn: Year
+
+	column 'Petrol pump'
+		dataType: double
+		lineageTag: 0b323b3c-feb4-545d-bdfc-412f435170ed
+		summarizeBy: none
+		sourceColumn: Petrol pump
+
+	column 'Diesel pump'
+		dataType: double
+		lineageTag: af8917bd-3e84-5813-936c-a19e5b15fd95
+		summarizeBy: none
+		sourceColumn: Diesel pump
+
+	column 'Petrol duty'
+		dataType: double
+		lineageTag: 201373f8-8fff-57e9-9109-bf3a6eb2aa9b
+		summarizeBy: none
+		sourceColumn: Petrol duty
+
+	column 'Crude cost'
+		dataType: double
+		lineageTag: bdd9d72b-15c5-55ba-be4e-23347055b844
+		summarizeBy: none
+		sourceColumn: Crude cost
+
+	column 'Petrol VAT'
+		dataType: double
+		lineageTag: 65604bf2-534c-5f41-b9fb-32aecf5bdb50
+		summarizeBy: none
+		sourceColumn: Petrol VAT
+
+	column 'Petrol pre-tax'
+		dataType: double
+		lineageTag: 48e5f19d-f854-578e-a191-c52f2fd7316d
+		summarizeBy: none
+		sourceColumn: Petrol pre-tax
+
+	column 'Petrol spread'
+		dataType: double
+		lineageTag: 09588557-eb1c-5e33-8601-95fd969fae70
+		summarizeBy: none
+		sourceColumn: Petrol spread
+
+	column 'Diesel pre-tax'
+		dataType: double
+		lineageTag: 3e8dea56-b0cb-5773-9890-9f76318068bd
+		summarizeBy: none
+		sourceColumn: Diesel pre-tax
+
+	column 'Diesel spread'
+		dataType: double
+		lineageTag: 7cab87f9-85a2-5cd8-9b4c-baa234527deb
+		summarizeBy: none
+		sourceColumn: Diesel spread
+
+	column 'Crude trend'
+		dataType: string
+		lineageTag: 95999db0-6095-5469-836d-f2cd0245c160
+		summarizeBy: none
+		sourceColumn: Crude trend
+
+	partition Weekly = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(WorkbookPath), null, true),
+				    Data = Source{[Item="Weekly", Kind="Table"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"Date", "Year", "Petrol pump", "Diesel pump", "Petrol duty", "Crude cost p/l", "Petrol VAT p/l", "Petrol pre-tax", "Petrol spread", "Diesel pre-tax", "Diesel spread", "Crude trend"}),
+				    Renamed = Table.RenameColumns(Selected, {{"Crude cost p/l", "Crude cost"}, {"Petrol VAT p/l", "Petrol VAT"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Date", type date}, {"Year", Int64.Type}, {"Petrol pump", type number}, {"Diesel pump", type number}, {"Petrol duty", type number}, {"Crude cost", type number}, {"Petrol VAT", type number}, {"Petrol pre-tax", type number}, {"Petrol spread", type number}, {"Diesel pre-tax", type number}, {"Diesel spread", type number}, {"Crude trend", type text}}, "en-GB"),
+				    NoBlank = Table.SelectRows(Typed, each [Date] <> null)
+				in
+				    NoBlank

@@ -1,0 +1,4 @@
+expression WorkbookPath = "C:\UKFuelPricing\excel\UK_Fuel_Pricing.xlsx" meta [IsParameterQuery = true, Type = "Text", IsParameterQueryRequired = true]
+	lineageTag: 57cec364-30a4-535a-95c4-fa7507b2b191
+
+	annotation PBI_ResultType = Text

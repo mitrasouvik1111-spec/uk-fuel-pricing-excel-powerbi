@@ -1,0 +1,57 @@
+table ByTrend
+	lineageTag: 39fc366d-c3ce-5fd3-9bfb-21517dbd08e1
+
+	measure 'Petrol Spread vs Normal' = AVERAGE(ByTrend[Petrol vs normal])
+		formatString: +0.0;-0.0
+		lineageTag: b5b57eb6-504f-5ee9-94f4-f9ba5e5e70a3
+
+	measure 'Diesel Spread vs Normal' = AVERAGE(ByTrend[Diesel vs normal])
+		formatString: +0.0;-0.0
+		lineageTag: 4ef0b719-0959-5db9-ab8f-fc6b6de9cd56
+
+	column 'Crude trend'
+		dataType: string
+		lineageTag: 6a347c21-fd31-5a6b-8745-37044a173efd
+		summarizeBy: none
+		sourceColumn: Crude trend
+		sortByColumn: Order
+
+	column Weeks
+		dataType: int64
+		lineageTag: 7553cc74-2af9-560f-971e-539e794ac4b7
+		summarizeBy: none
+		sourceColumn: Weeks
+
+	column 'Petrol vs normal'
+		dataType: double
+		isHidden
+		lineageTag: 7834d7a6-94ce-59b8-91e3-5706e11acb59
+		summarizeBy: none
+		sourceColumn: Petrol vs normal
+
+	column 'Diesel vs normal'
+		dataType: double
+		isHidden
+		lineageTag: a0f52fa6-9fbb-5b6b-8f77-461f86b55e60
+		summarizeBy: none
+		sourceColumn: Diesel vs normal
+
+	column Order
+		dataType: int64
+		isHidden
+		lineageTag: d669e62d-7eb1-5932-ba1b-b2416773ee45
+		summarizeBy: none
+		sourceColumn: Order
+
+	partition ByTrend = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(WorkbookPath), null, true),
+				    Data = Source{[Item="ByTrend", Kind="Table"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"Crude trend (last 4 weeks)", "Weeks", "Petrol spread vs 52-wk avg (p/l)", "Diesel spread vs 52-wk avg (p/l)"}),
+				    Renamed = Table.RenameColumns(Selected, {{"Crude trend (last 4 weeks)", "Crude trend"}, {"Petrol spread vs 52-wk avg (p/l)", "Petrol vs normal"}, {"Diesel spread vs 52-wk avg (p/l)", "Diesel vs normal"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Crude trend", type text}, {"Weeks", Int64.Type}, {"Petrol vs normal", type number}, {"Diesel vs normal", type number}}, "en-GB"),
+				    Ordered = Table.AddColumn(Typed, "Order", each if [Crude trend] = "Rising" then 1 else if [Crude trend] = "Flat" then 2 else 3, Int64.Type)
+				in
+				    Ordered

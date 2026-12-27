@@ -1,0 +1,92 @@
+table Stations
+	lineageTag: 6a5db2b1-5327-5165-bb57-2a176e0711c2
+
+	measure 'Station Count' = COUNTROWS(Stations)
+		formatString: #,0
+		lineageTag: 9cf30312-e2c5-5000-bfd6-82e60d43d0e5
+
+	measure 'Median E10' = MEDIAN(Stations[E10])
+		formatString: 0.0
+		lineageTag: b2602aaf-6166-5f8a-b753-438d0c73e681
+
+	measure 'Median B7' = MEDIAN(Stations[B7])
+		formatString: 0.0
+		lineageTag: 3b979a90-ec52-54b9-9bf3-16d04cb8cc93
+
+	measure 'Median E10 Local' = CALCULATE(MEDIAN(Stations[E10]), Stations[Site type] = "Local")
+		formatString: 0.0
+		lineageTag: 11f1fa80-1ea2-5a94-bde4-c90a799a90a1
+
+	measure 'Service Area Premium' = CALCULATE(MEDIAN(Stations[E10]), Stations[Site type] = "Service area / trunk road") - [Median E10 Local]
+		formatString: +0.0;-0.0
+		lineageTag: a5cefc5b-7994-5014-80b3-7e0b5c2d2093
+
+	measure 'Area Avg E10' = VAR n = CALCULATE(COUNTROWS(Stations), Stations[Site type] = "Local") RETURN IF(n >= 5, CALCULATE(AVERAGE(Stations[E10]), Stations[Site type] = "Local"))
+		formatString: 0.0
+		lineageTag: 7cfcce05-715c-5c5c-aa3b-7fda2cf4067c
+
+	measure 'Local Stations' = CALCULATE(COUNTROWS(Stations), Stations[Site type] = "Local")
+		formatString: #,0
+		lineageTag: 48351de3-7650-5529-bfbb-bd2359a57542
+
+	column Feed
+		dataType: string
+		lineageTag: 7969489f-a108-52c3-83a4-1a162e5e5834
+		summarizeBy: none
+		sourceColumn: Feed
+
+	column Brand
+		dataType: string
+		lineageTag: 49c316ab-5195-53f8-9518-304d9c8948bf
+		summarizeBy: none
+		sourceColumn: Brand
+
+	column Postcode
+		dataType: string
+		lineageTag: e42955a7-1a3b-5772-a400-e19bc2704367
+		summarizeBy: none
+		sourceColumn: Postcode
+
+	column 'E10'
+		dataType: double
+		isHidden
+		lineageTag: f3bf6c27-03a9-58c9-a70b-38f9cf569c03
+		summarizeBy: none
+		sourceColumn: E10
+
+	column 'B7'
+		dataType: double
+		isHidden
+		lineageTag: e8fe8acf-152e-596a-bbf0-9131c07c5be0
+		summarizeBy: none
+		sourceColumn: B7
+
+	column 'Postcode area'
+		dataType: string
+		lineageTag: b25fd6ee-30ce-5260-a9a2-1a8249ebf6d3
+		summarizeBy: none
+		sourceColumn: Postcode area
+
+	column 'Brand group'
+		dataType: string
+		lineageTag: 52c8f2cc-7693-524c-8c51-63f7e453befe
+		summarizeBy: none
+		sourceColumn: Brand group
+
+	column 'Site type'
+		dataType: string
+		lineageTag: 8c464811-ca42-52ef-9316-58d063ad4059
+		summarizeBy: none
+		sourceColumn: Site type
+
+	partition Stations = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(WorkbookPath), null, true),
+				    Data = Source{[Item="Stations", Kind="Table"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"Feed", "Brand", "Postcode", "E10 unleaded (p/l)", "B7 diesel (p/l)", "Postcode area", "Brand group", "Site type"}),
+				    Renamed = Table.RenameColumns(Selected, {{"E10 unleaded (p/l)", "E10"}, {"B7 diesel (p/l)", "B7"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Feed", type text}, {"Brand", type text}, {"Postcode", type text}, {"E10", type number}, {"B7", type number}, {"Postcode area", type text}, {"Brand group", type text}, {"Site type", type text}}, "en-GB")
+				in
+				    Typed

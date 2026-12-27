@@ -1,0 +1,56 @@
+table PassThrough
+	lineageTag: d49d37c5-a41d-5edc-ac8d-957d44002290
+
+	measure 'Cumulative Pass-through' = AVERAGE(PassThrough[Cumulative])
+		formatString: 0%
+		lineageTag: 8136dab0-f205-5b49-bb48-5af70b23bc46
+
+	column Period
+		dataType: string
+		lineageTag: 642908ab-38e9-5ce7-ab15-d551bc80690f
+		summarizeBy: none
+		sourceColumn: Period
+
+	column Fuel
+		dataType: string
+		lineageTag: 2620ff11-993b-57b0-b4b4-68df14ed412a
+		summarizeBy: none
+		sourceColumn: Fuel
+
+	column Change
+		dataType: string
+		lineageTag: 9ec699e3-e04c-5d00-a105-098b214f0518
+		summarizeBy: none
+		sourceColumn: Change
+
+	column 'Weeks after'
+		dataType: int64
+		lineageTag: 0cce121f-e37c-5cb5-a140-f0855daa5140
+		summarizeBy: none
+		sourceColumn: Weeks after
+
+	column Cumulative
+		dataType: double
+		isHidden
+		lineageTag: 5f32509b-300d-5718-bc74-5223f027196b
+		summarizeBy: none
+		sourceColumn: Cumulative
+
+	column Sort
+		dataType: int64
+		isHidden
+		lineageTag: cbcbca35-ef17-56b2-ac06-3e025d75a4ef
+		summarizeBy: none
+		sourceColumn: Sort
+
+	partition PassThrough = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents(WorkbookPath), null, true),
+				    Data = Source{[Item="PassThrough", Kind="Table"]}[Data],
+				    Selected = Table.SelectColumns(Data, {"Period", "Fuel", "Change", "Weeks after", "Cumulative pass-through", "Sort"}),
+				    Renamed = Table.RenameColumns(Selected, {{"Cumulative pass-through", "Cumulative"}}),
+				    Typed = Table.TransformColumnTypes(Renamed, {{"Period", type text}, {"Fuel", type text}, {"Change", type text}, {"Weeks after", Int64.Type}, {"Cumulative", type number}, {"Sort", Int64.Type}}, "en-GB")
+				in
+				    Typed

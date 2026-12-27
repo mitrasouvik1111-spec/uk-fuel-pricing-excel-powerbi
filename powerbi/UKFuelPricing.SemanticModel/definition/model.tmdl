@@ -1,0 +1,16 @@
+model Model
+	culture: en-GB
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: en-GB
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+	annotation PBI_QueryOrder = ["WorkbookPath", "Weekly", "PassThrough", "ByTrend", "Stations"]
+
+	annotation __PBI_TimeIntelligenceEnabled = 0
+
+ref table Weekly
+ref table PassThrough
+ref table ByTrend
+ref table Stations
